@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct Store | AffiliateHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .store-header {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 5rem 0;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .store-header h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--primary-color), #4f46e5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .store-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2.5rem;
+            padding: 4rem 0;
+        }
+        .direct-card {
+            background: white;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .direct-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-xl);
+        }
+        .direct-card img {
+            width: 100%;
+            aspect-ratio: 1/1;
+            object-fit: cover;
+        }
+        .direct-card-content {
+            padding: 1.5rem;
+        }
+        .direct-price {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            font-family: 'Outfit', sans-serif;
+        }
+        .add-cart-btn {
+            width: 100%;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+        /* Filter Styles */
+        .filter-section {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .filter-group label {
+            font-weight: 700;
+            font-size: 0.875rem;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+        .filter-select {
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+            color: #1e293b;
+            font-size: 0.9375rem;
+            outline: none;
+            cursor: pointer;
+            min-width: 180px;
+            transition: all 0.2s;
+        }
+        .filter-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <nav id="main-nav"></nav>
+
+    <header class="store-header">
+        <div class="container animate-fade-in">
+            <span style="text-transform: uppercase; letter-spacing: 0.2em; font-weight: 700; color: var(--primary-color); font-size: 0.8rem;">Exclusive Direct Collection</span>
+            <h1>Our Premium Store</h1>
+            <p style="max-width: 600px; margin: 0 auto; color: var(--text-muted);">
+                Shop directly from our curated collections. Fast shipping, secure payments, and premium quality guaranteed on every order.
+            </p>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="filter-section animate-fade-in" style="margin-top: -2rem; position: relative; z-index: 10;">
+            <div class="filter-group">
+                <label><i data-lucide="globe" style="width: 16px; vertical-align: middle;"></i> Country</label>
+                <select id="country-filter" class="filter-select" onchange="applyStoreFilters()">
+                    <option value="all">Check All Countries</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label><i data-lucide="tag" style="width: 16px; vertical-align: middle;"></i> Category</label>
+                <select id="category-filter" class="filter-select" onchange="applyStoreFilters()">
+                    <option value="all">All Categories</option>
+                </select>
+            </div>
+            <div id="filter-results-count" style="margin-left: auto; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">
+                Showing all collection
+            </div>
+        </div>
+
+        <div id="dropshipping-grid" class="store-grid">
+            <!-- Products will be injected here -->
+        </div>
+    </main>
+
+    <footer></footer>
+
+    <script src="js/main.js?v=4"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            initStoreFilters();
+        });
+
+        function initStoreFilters() {
+            // Populate filter selects from Platform Filters
+            const allFilters = getPlatformFilters();
+            const platformData = allFilters.direct || { categories: [], countries: {} };
+            
+            // Countries
+            const countrySelect = document.getElementById('country-filter');
+            Object.entries(platformData.countries || {}).forEach(([code, name]) => {
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.innerText = name;
+                countrySelect.appendChild(opt);
+            });
+
+            // Categories
+            const categorySelect = document.getElementById('category-filter');
+            (platformData.categories || []).forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.innerText = cat;
+                categorySelect.appendChild(opt);
+            });
+
+            // Initial render
+            applyStoreFilters();
+        }
+
+        function applyStoreFilters() {
+            const country = document.getElementById('country-filter').value;
+            const category = document.getElementById('category-filter').value;
+            
+            renderPlatformProducts('direct', 'dropshipping-grid', null, { country, category });
+            
+            // Update count
+            setTimeout(() => {
+                const count = document.querySelectorAll('#dropshipping-grid .card, #dropshipping-grid .direct-card').length;
+                const countEl = document.getElementById('filter-results-count');
+                if (countEl) countEl.innerText = `Found ${count} products`;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
